@@ -14,6 +14,11 @@
       "name": "ribbon-meu",
       "source": "./mods/ribbon-meu",
       "description": "Versão personalizada do ribbon-pt."
+    },
+    {
+      "name": "ribbon-agentes",
+      "source": "./mods/ribbon-agentes",
+      "description": "Cópia do ribbon-meu com um painel de subagentes (adaptado do savvy-progress, sem custo)."
     }
   ]
 }

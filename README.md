@@ -82,3 +82,4 @@ Quem já instalou atualiza com `claude plugin update <nome-do-mod>`.
 |-----|-----------|--------|
 | [ribbon-pt](mods/ribbon-pt) | Faixa acima do prompt com o uso das janelas de 5h e 7 dias, quando renovam, e se o cache está quente ou frio com o custo da próxima mensagem | 1.0.4 |
 | [ribbon-meu](mods/ribbon-meu) | Versão personalizada do ribbon-pt: sem bolinhas, com indicador de contexto (CTX) e custo em tokens | 0.3.1 |
+| [ribbon-agentes](mods/ribbon-agentes) | Cópia do ribbon-meu com o item AGENTES na faixa e um painel de subagentes (modelo, contexto, tokens, tempo), adaptado do savvy-progress, sem custo | 0.1.0 |

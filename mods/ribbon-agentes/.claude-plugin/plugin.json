@@ -1,0 +1,12 @@
+{
+  "name": "ribbon-agentes",
+  "version": "0.1.0",
+  "description": "Cópia do ribbon-meu com um painel de subagentes (adaptado do savvy-progress, sem custo): faixa com o uso das janelas de 5 horas e 7 dias, contexto, cache e os agentes da sessão.",
+  "author": {
+    "name": "Jay E e johnnyvizz (adaptação local)",
+    "url": "https://robonuggets.com"
+  },
+  "homepage": "https://github.com/robonuggets/ribbon",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

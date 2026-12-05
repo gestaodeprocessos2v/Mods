@@ -1,0 +1,59 @@
+# ribbon-agentes
+
+Cópia do [ribbon-meu](../ribbon-meu) (0.3.1) com o acompanhamento de subagentes adaptado do
+[savvy-progress](https://github.com/johnnyvizz/claude-kit/tree/main/plugins/savvy-progress),
+**sem a estimativa de custo**. O ribbon-meu continua como estava.
+
+A faixa acima do prompt mostra o uso das janelas de 5 horas e 7 dias, quando cada uma renova, o
+contexto consumido (CTX) e o estado do cache, como no ribbon-meu. Além disso:
+
+- **Item AGENTES na faixa:** aparece quando a sessão tem subagentes, com quantos estão em
+  execução e quantos já terminaram (ex.: `AGENTES 1 em execução · 2 concluídos`). Clicar abre o
+  painel.
+- **Painel de agentes** (`/agentes` abre e fecha; `/agentes abrir` só abre ou traz para a frente):
+  - **Grupos:** "Em execução" e "Concluídos" (recolhível), com modo compacto.
+  - **Em cada agente:**
+    - o tipo e a descrição;
+    - o modelo e o esforço;
+    - o contexto (% e tokens), com barra;
+    - os pedidos ao modelo;
+    - o tempo;
+    - a rodada, quando a mesma tarefa rodou de novo;
+    - se falhou.
+  - **No cabeçalho:** o total de agentes, os tokens e o tempo.
+  - **Caranguejos:** em pixels, andam enquanto o agente trabalha. Explore vai de detetive com
+    lupa e Plan de engenheiro. Os agentes `savvy-*`, se usados, mantêm o figurino do
+    savvy-progress. As animações param quando o sistema pede menos movimento.
+- **Abertura automática:** o painel abre sozinho uma vez por sessão, quando o primeiro subagente
+  começa.
+
+O mod não altera o pedido dos agentes, não registra ferramentas para o Claude e não gasta tokens:
+só lê os números que o próprio Claude Code informa.
+
+> Não instale junto com o `ribbon-meu` nem com o `ribbon-pt`: os três desenham a mesma faixa e
+> ela apareceria repetida. Para trocar, desative um em `/plugin` antes de ativar o outro.
+
+## Instalação
+
+```
+/plugin install ribbon-agentes --marketplace gestaodeprocessos2v/mods
+```
+
+## O que ficou de fora do savvy-progress
+
+- **Custo:** a estimativa em dólar, com a tabela de preços da API.
+- **Coisas da skill savvy-flow:** a barra do fluxo, as ferramentas `progress` e `step` e as
+  tarefas planejadas.
+- **Pedido dos agentes:** a linha que o savvy-progress acrescentava ao pedido dos agentes
+  `savvy-*`.
+- **Idiomas e direção:** os textos em inglês, russo e hebraico, e o modo da direita para a
+  esquerda. Aqui tudo está em português.
+
+## Créditos
+
+- Faixa: [robonuggets/ribbon](https://github.com/robonuggets/ribbon), de Jay E (RoboNuggets), MIT,
+  via ribbon-pt e ribbon-meu.
+- Painel de agentes e caranguejos: [savvy-progress](https://github.com/johnnyvizz/claude-kit), de
+  johnnyvizz, MIT. O caranguejo em pixels vem do DockCrab (Clawdy), como no original.
+- Fonte Outfit — SIL Open Font License 1.1.
+- Os avisos das duas licenças estão em `LICENSE`.

@@ -1,4 +1,5 @@
 import { expect, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
 
 const NOW = Date.parse('2026-12-05T12:00:00Z')
 
@@ -37,7 +38,7 @@ const fim = (agentId: string, reason: 'answer' | 'error') => ({
 }) as const
 
 // O que o motor responderia, contando quantas vezes o painel foi aberto.
-const motor = (on: Parameters<Parameters<typeof test>[1]>[1], abertos: string[]) => {
+const motor = (on: Parameters<TestBody>[1], abertos: string[]) => {
   on('session.usage', () => ({
     value: { startedAt: 0, context: { tokens: 50_000, window: 200_000 }, rateLimits: [{ kind: 'five_hour', percentUsed: 20 }] },
   }))
@@ -50,7 +51,7 @@ const motor = (on: Parameters<Parameters<typeof test>[1]>[1], abertos: string[])
     return { value: { isPlaced: true } }
   })
   on('ui.close', () => ({ value: undefined }))
-  on('ui.panes', () => ({ value: abertos.length ? [{ id: 'agentes', isPlaced: true }] : [] }))
+  on('ui.panes', () => ({ value: abertos.length ? [{ id: 'agentes', title: 'Agentes', isShown: true, isFocused: false, isPlaced: true }] : [] }))
   let n = 0
   on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: `a${++n}` }))
   on('turn.complete', () => ({ text: '' }))
@@ -132,11 +133,15 @@ test('o painel não mostra custo', async ($, on) => {
   }
 })
 
+const RUN = {
+  command: 'agentes', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 },
+} as const
+
 test('/agentes abre e fecha o painel', async ($, on) => {
   const abertos: string[] = []
   motor(on, abertos)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
-  expect((await $.command.run({ command: 'agentes' })).text).toBe('Painel de agentes aberto.')
-  expect((await $.command.run({ command: 'agentes' })).text).toBe('Painel de agentes fechado.')
+  expect((await $.command.run(RUN)).text).toBe('Painel de agentes aberto.')
+  expect((await $.command.run(RUN)).text).toBe('Painel de agentes fechado.')
 })

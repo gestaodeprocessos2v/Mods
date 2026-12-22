@@ -1,6 +1,6 @@
 {
   "name": "ribbon-agentes",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Cópia do ribbon-meu com um painel de subagentes (adaptado do savvy-progress, sem custo): faixa com o uso das janelas de 5 horas e 7 dias, contexto, cache e os agentes da sessão.",
   "author": {
     "name": "Jay E e johnnyvizz (adaptação local)",

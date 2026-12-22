@@ -12,7 +12,8 @@ import { alternarPainel, fimAgente, iniciarAgentes, lerAgentes, passoAgente, reg
 // A band above the prompt in a warm dark look: card surface, cream text.
 // Shows how much of each usage window is USED, 5-hour first, then 7-day; each
 // window is green up to 50% used, orange up to 75%, red above; a window with
-// under 15% left adds a bold ALTO. Then CTX, the share of the context window in
+// under 15% left adds a bold ALTO. A window used faster than its time goes by adds
+// ▲N, the points above the proportional use; on pace, nothing shows. Then CTX, the share of the context window in
 // use: green under 60%, orange from 60% to under 80%, red from 80%.
 //
 // After the first reply it also shows the prompt cache: WARM (red, Robo bobbing)
@@ -69,6 +70,25 @@ const fmtReset = (iso: string | undefined, now: number): string => {
   const hours = Math.floor(mins / 60)
   if (hours < 24) return `${hours}h ${mins % 60}m`
   return `${Math.floor(hours / 24)}d ${hours % 24}h`
+}
+
+/** How long each paced window lasts; a kind not listed has no pace. */
+const DURACAO_MS: Record<string, number> = { five_hour: 5 * 3_600_000, seven_day: 7 * 86_400_000 }
+/** Points above the proportional use before the arrow shows. */
+const RITMO_MIN = 1
+
+/**
+ * How many points the use runs above the share of the window's time already
+ * gone (62% used with 40% gone is 22), or null when on pace or unknown.
+ */
+export const acimaDoRitmo = (w: Window, now: number): number | null => {
+  const dur = DURACAO_MS[w.kind]
+  if (!dur || !w.resetsAt) return null
+  const resta = Date.parse(w.resetsAt) - now
+  if (Number.isNaN(resta) || resta <= 0) return null
+  const passado = 100 - Math.min(1, resta / dur) * 100
+  const dif = Math.round(w.percentUsed - passado)
+  return dif >= RITMO_MIN ? dif : null
 }
 
 /** What the cache drawings read, or null until a request and its context size are known. */
@@ -196,6 +216,7 @@ export const register: Register = on => {
         col: colorOf(used),
         name: NAMES[w.kind] ?? w.kind.toUpperCase(),
         reset: fmtReset(w.resetsAt, now),
+        ritmo: acimaDoRitmo(w, now),
       }
     }
 
@@ -209,7 +230,7 @@ export const register: Register = on => {
     // windows and CTX, each with its margin, plus the row's padding.
     const windowCells = (w: Window): number => {
       const p = parts(w)
-      return p.name.length + 1 + `${p.used}% usado`.length + (p.left < LOW_AT ? 5 : 0) + (p.reset ? 3 + p.reset.length : 0) + 3
+      return p.name.length + 1 + `${p.used}% usado`.length + (p.ritmo !== null ? ` ▲${p.ritmo}`.length : 0) + (p.left < LOW_AT ? 5 : 0) + (p.reset ? 3 + p.reset.length : 0) + 3
     }
     const usageCells =
       2 + 5 +
@@ -227,6 +248,7 @@ export const register: Register = on => {
         <Box key={`w-${i}`} flexDirection="row" flexShrink={0} marginRight={3}>
           <Text color={MUTED} bold>{p.name} </Text>
           <Text color={p.col} bold>{p.used}% usado</Text>
+          {p.ritmo !== null ? <Text color={ORANGE} bold>{` ▲${p.ritmo}`}</Text> : null}
           {p.left < LOW_AT ? <Text color={TEXT} bold> ALTO</Text> : null}
           {p.reset ? <Text color={MUTED}> · {p.reset}</Text> : null}
         </Box>
@@ -240,6 +262,7 @@ export const register: Register = on => {
           <Text color={MUTED} bold>{p.name}</Text>
           <Box flexDirection="row">
             <Text color={p.col} bold>{p.used}% usado</Text>
+            {p.ritmo !== null ? <Text color={ORANGE} bold>{` ▲${p.ritmo}`}</Text> : null}
             {p.left < LOW_AT ? <Text color={TEXT} bold> ALTO</Text> : null}
           </Box>
           {p.reset ? <Text color={MUTED}>renova em {p.reset}</Text> : null}

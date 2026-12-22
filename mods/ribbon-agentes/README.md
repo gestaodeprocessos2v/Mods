@@ -7,6 +7,8 @@ Cópia do [ribbon-meu](../ribbon-meu) (0.3.1) com o acompanhamento de subagentes
 A faixa acima do prompt mostra o uso das janelas de 5 horas e 7 dias, quando cada uma renova, o
 contexto consumido (CTX) e o estado do cache, como no ribbon-meu. Além disso:
 
+- **Seta de ritmo:** `▲22` ao lado do uso de 5H ou 7D quer dizer 22 pontos acima do proporcional ao
+  tempo já passado da janela. Aparece a partir de 1 ponto; sem seta, o uso está no ritmo.
 - **Item AGENTES na faixa:** sempre visível, ao lado do estado do cache, com quantos subagentes estão em uso no momento
   (`AGENTES 0 em uso` quando não há nenhum) e quantos já terminaram (ex.:
   `AGENTES 1 em uso · 2 concluídos`). Clicar abre o painel; clicar de novo fecha.

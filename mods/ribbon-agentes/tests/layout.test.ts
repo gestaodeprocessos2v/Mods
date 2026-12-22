@@ -41,6 +41,10 @@ for (const c of [
     expect(drawn.includes('"key":"cache"')).toBe(c.ownRow)
     expect(await ui.find({ type: 'Text', text: / restam 60m/ })).toBeDefined()
     expect(await ui.find({ type: 'Button', key: 'cache-fold' })).toBeDefined()
+    // AGENTES vem depois do estado do cache, na mesma linha que ele.
+    expect(drawn.split('"key":"agentes"').length).toBe(2)
+    expect(drawn.indexOf('"key":"agentes"') > drawn.indexOf(' restam 60m')).toBe(true)
+    if (c.ownRow) expect(drawn.indexOf('"key":"agentes"') > drawn.indexOf('"key":"cache"')).toBe(true)
     await ui.unmount()
   })
 }

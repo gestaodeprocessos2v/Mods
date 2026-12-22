@@ -21,8 +21,8 @@ import { abrirPainel, fimAgente, iniciarAgentes, lerAgentes, passoAgente, regist
 // cold starts open, and a choice holds until the cache flips. Zero token cost:
 // it reads the engine's own figures and draws.
 //
-// ribbon-agentes: the usage row always carries AGENTES with how many subagents are
-// running now and how many finished; pressing it opens the agents pane
+// ribbon-agentes: AGENTES, beside the cache state, always shows how many subagents
+// are running now and how many finished; pressing it opens the agents pane
 // (hooks/agentes.tsx, adapted from savvy-progress without the cost estimate).
 
 const LOW_AT = 15
@@ -203,6 +203,8 @@ export const register: Register = on => {
       ? { shown: Math.round(pct * 10) / 10, col: ctxColorOf(pct), size: `${tok(context.tokens)} de ${tok(context.window)}` }
       : null
 
+    const agentesCells = 'AGENTES '.length + resumoAg.length + 2 + 3
+
     // How many cells the usage row takes with every item on one line: label,
     // windows and CTX, each with its margin, plus the row's padding.
     const windowCells = (w: Window): number => {
@@ -213,7 +215,7 @@ export const register: Register = on => {
       2 + 5 +
       (list.length > 0 ? list.reduce((n, w) => n + windowCells(w), 0) : 33) +
       (ctxParts ? `CTX ${ctxParts.shown}% usado · ${ctxParts.size}`.length + 3 : 0) +
-      ('AGENTES '.length + resumoAg.length + 2 + 3)
+      (view ? 0 : agentesCells)
     /** Room kept free so a slightly wider font or a longer figure does not clip. */
     const SLACK = 4
     const usageFits = usageCells + SLACK <= columns
@@ -262,7 +264,8 @@ export const register: Register = on => {
         </Box>
       )
 
-    // The subagents of the session; the button opens their pane.
+    // The subagents of the session; the button opens their pane. They sit beside the
+    // cache state, or in the usage row while there is no cache to show.
     const agentesItem = (
       <Box key="agentes" flexDirection="row" flexShrink={0} marginRight={3} alignItems="center">
         <Text color={MUTED} bold>AGENTES </Text>
@@ -280,7 +283,7 @@ export const register: Register = on => {
         ? list.map(usageFits ? wide : stacked)
         : [<Box key="wait" flexShrink={0} marginRight={3}><Text color={MUTED}>aguardando a primeira resposta</Text></Box>]),
       ...(contextItem ? [contextItem] : []),
-      agentesItem,
+      ...(view ? [] : [agentesItem]),
     ]
     // Wraps rather than clips where the estimate falls short.
     const usageRow = (
@@ -344,7 +347,7 @@ export const register: Register = on => {
     const buttonCells = Svg ? buttonLabel.length + 4 : 0
 
     let rows
-    if (usageFits && usageCells + cacheCells + buttonCells + SLACK <= columns) {
+    if (usageFits && usageCells + cacheCells + agentesCells + buttonCells + SLACK <= columns) {
       // Everything on one row.
       rows = (
         <Box key="row" flexDirection="row" paddingX={1} alignItems="center">
@@ -356,6 +359,7 @@ export const register: Register = on => {
               {summary}
             </Box>
           )}
+          {agentesItem}
           {grow}
           {button}
         </Box>
@@ -364,9 +368,12 @@ export const register: Register = on => {
       // The cache gets its own row under the usage.
       rows = [
         usageRow,
-        <Box key="cache" flexDirection="row" paddingX={1} alignItems="center">
-          {badge}
-          {summary}
+        <Box key="cache" flexDirection="row" flexWrap="wrap" paddingX={1} alignItems="center">
+          <Box key="estado" flexDirection="row" flexShrink={0} marginRight={3} alignItems="center">
+            {badge}
+            {summary}
+          </Box>
+          {agentesItem}
           {grow}
           {button}
         </Box>,

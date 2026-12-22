@@ -3,12 +3,12 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { CacheFacts, Ctx, Fold, Window } from '../types'
 import {
-  BG, HUE, INK, MUTED, ORANGE, ROBO_SIZE, TEXT, TTL_MIN, TTL_MS, WORD,
-  bandPx, chipSvg, fmtIdle, roboSvg, tok,
+  BG, EMPTY, HUE, INK, MUTED, ORANGE, ROBO_SIZE, TEXT, TTL_MIN, TTL_MS, WORD,
+  chipSvg, fmtIdle, roboSvg, tok,
 } from './cache-art'
 import type { CacheView } from './cache-art'
 import { alternarPainel, fimAgente, iniciarAgentes, lerAgentes, passoAgente, registrarAgentes, resumoAgentes } from './agentes'
-import { GREEN, NAMES, acimaDoRitmo, cartaoSvg } from './ritmo'
+import { FOLGA, GREEN, NAMES, acimaDoRitmo, linhasDoCartao, textosDoCache } from './ritmo'
 
 // A band above the prompt in a warm dark look: card surface, cream text.
 // Shows how much of each usage window is USED, 5-hour first, then 7-day; each
@@ -177,6 +177,7 @@ export const register: Register = on => {
     const { Box, Button, Text } = ui
     // Svg draws on desktop, mobile and VS Code; the terminal gets the text form.
     // Ask the surface, not the table: the terminal's table still lists Svg.
+    // Every Svg here is isInteractive: drawn as a plain image, the app showed only its alt.
     const Svg = e.surface !== 'terminal' && 'Svg' in ui ? ui.Svg : null
     const list = await read($, windows)
     const now = await $.clock.now()
@@ -308,7 +309,7 @@ export const register: Register = on => {
     const cold = mode === 'cold'
     const hue = HUE[mode]
     const stored = await read($, fold)
-    // Folding needs the card, and the card is a drawing: the terminal stays folded.
+    // The card's thin bars need parts of a row, which the terminal lacks: it stays folded.
     const open = Svg !== null && (stored && stored.mode === mode ? stored.open : cold)
     const toggle = () =>
       update($, fold, f => ({ mode, open: !(f && f.mode === mode ? f.open : mode === 'cold') }))
@@ -318,7 +319,7 @@ export const register: Register = on => {
       ? [
           <Svg key="robo" source={roboSvg(mode)} alt={cold ? 'Robo, congelado' : 'Robo, saltitando'} width={ROBO_SIZE} height={ROBO_SIZE} isInteractive />,
           <Text key="gap"> </Text>,
-          <Svg key="chip" source={chip.source} alt={WORD[mode]} width={chip.w} height={chip.h} />,
+          <Svg key="chip" source={chip.source} alt={WORD[mode]} width={chip.w} height={chip.h} isInteractive />,
         ]
       : [<Text key="chip" backgroundColor={hue} color={INK} bold>{` ${WORD[mode]} `}</Text>]
 
@@ -382,12 +383,54 @@ export const register: Register = on => {
       ]
     }
 
+    // The card is Text and percent-wide Boxes, not a drawing: the app shrinks an Svg wider
+    // than its slot, and the slot's width in pixels is not known here. The windows sit side
+    // by side and wrap when the band is narrow.
     let card = null
-    if (open && Svg) {
-      const c = cartaoSvg(list, view, now, bandPx(columns))
+    if (open) {
+      const linhas = linhasDoCartao(list, now)
+      const doCache = textosDoCache(view)
+      const parte = (key: string, pct: number, cor: string) =>
+        pct > 0 ? <Box key={key} width={`${pct}%`} height={0.5} flexShrink={1} backgroundColor={cor} /> : null
       card = (
-        <Box key="card" flexDirection="row">
-          <Svg source={c.source} alt={c.alt} width={c.w} height={c.h} />
+        <Box key="card" flexDirection="column" paddingX={1} marginTop={0.5} gap={0.5}>
+          {linhas.length === 0 ? <Text color={MUTED}>Sem dados do ritmo das janelas no momento.</Text> : (
+            <Box key="janelas" flexDirection="row" flexWrap="wrap" columnGap={3} rowGap={0.5}>
+              {linhas.map(l => (
+                <Box key={`ritmo-${l.nome}`} flexDirection="column" flexGrow={1} flexShrink={1} width="45%" minWidth={40}>
+                  <Box flexDirection="row" justifyContent="space-between">
+                    <Text color={TEXT} bold>{l.nome}</Text>
+                    <Text color={l.alem > 0 ? ORANGE : GREEN} bold>{l.situacao}</Text>
+                  </Box>
+                  {/* The label starts at the mark, or ends at it past the middle, so it never leaves the bar. */}
+                  <Box flexDirection="row">
+                    <Box width={`${l.marca}%`} flexDirection="row" flexShrink={0} justifyContent="flex-end">
+                      {l.marca > 50 ? <Text color={MUTED}>{`ritmo ${l.marca}%`}</Text> : null}
+                    </Box>
+                    {l.marca > 50 ? null : <Text color={MUTED}>{`ritmo ${l.marca}%`}</Text>}
+                  </Box>
+                  <Box key="barra" flexDirection="row" width="100%" height={0.5} backgroundColor={EMPTY} overflow="hidden">
+                    {parte('dentro', l.dentro, GREEN)}
+                    {parte('folga', l.folga, FOLGA)}
+                    <Box key="marca" width={0.3} height={0.5} flexShrink={0} backgroundColor={TEXT} />
+                    {parte('alem', l.alem, ORANGE)}
+                  </Box>
+                  <Box flexDirection="row" justifyContent="space-between">
+                    <Text color={TEXT}>{`usado ${l.usado}%`}</Text>
+                    <Text color={MUTED}>{l.detalhe}</Text>
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          )}
+          <Box key="cache-linha" flexDirection="row" flexWrap="wrap" justifyContent="space-between" columnGap={2}>
+            <Box flexDirection="row">
+              <Text color={MUTED} bold>CACHE </Text>
+              <Text color={hue} bold>{`${WORD[mode]} `}</Text>
+              <Text color={TEXT}>{doCache.estado}</Text>
+            </Box>
+            <Text color={MUTED}>{doCache.proxima}</Text>
+          </Box>
         </Box>
       )
     }

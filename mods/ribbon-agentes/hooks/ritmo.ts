@@ -1,12 +1,14 @@
-// O consumo proporcional das janelas: a conta do ritmo e o cartão que o botão
-// Mostrar abre. Puro: devolve números e SVG, não toca no motor.
+// O consumo proporcional das janelas: a conta do ritmo e os textos do cartão que o
+// botão Mostrar abre (desenhado em register.tsx). Puro: não toca no motor.
 
 import type { Window } from '../types'
-import { BG, EMPTY, HUE, LINE, MUTED, ORANGE, TEXT, TTL_MIN, WORD, chipShapes, fmtIdle, svgDoc, tok } from './cache-art'
+import { TTL_MIN, fmtIdle, tok } from './cache-art'
 import type { CacheView } from './cache-art'
 
 export const NAMES: Record<string, string> = { seven_day: '7D', five_hour: '5H', spend_limit: 'GASTO' }
 export const GREEN = '#5fb36b'
+/** A folga na barra: o verde, apagado. */
+export const FOLGA = '#3a5a3f'
 
 /** How long each paced window lasts; a kind not listed has no pace. */
 const DURACAO_MS: Record<string, number> = { five_hour: 5 * 3_600_000, seven_day: 7 * 86_400_000 }
@@ -66,85 +68,43 @@ export const textosDoRitmo = (r: Ritmo): { situacao: string; detalhe: string } =
     : `sobram ${um(100 - r.usado)}% para ${tempo(r.restaMs)}`,
 })
 
-/** A partir desta largura as janelas ficam lado a lado e o cache, numa linha só. */
-const LADO_A_LADO = 640
-const PAD = 13
-const VAO = 34
-const ALTURA_JANELA = 82
-
-/** O cartão: uma barra por janela, com a marca do proporcional, e o cache numa linha. */
-export const cartaoSvg = (lista: readonly Window[], v: CacheView, now: number, W: number): { source: string; w: number; h: number; alt: string } => {
-  const t = (x: number, y: number, s: string, fill = TEXT, peso = 500, anchor = 'start') =>
-    `<text x="${x}" y="${y}" font-size="12" font-weight="${peso}" fill="${fill}" text-anchor="${anchor}">${s}</text>`
-  const hline = (y: number) => `<rect x="${PAD}" y="${y}" width="${W - 2 * PAD}" height="1" fill="${LINE}"/>`
-  const janelas = lista.flatMap(w => {
-    const r = ritmoDe(w, now)
-    return r ? [{ nome: NAMES[w.kind] ?? w.kind, r, ...textosDoRitmo(r) }] : []
-  })
-  const largo = W >= LADO_A_LADO
-  const colunas = largo ? Math.max(1, janelas.length) : 1
-  const larg = (W - 2 * PAD - VAO * (colunas - 1)) / colunas
-
-  const janela = (j: (typeof janelas)[number], x: number, y: number): string => {
-    const { r } = j
-    const px = (pct: number) => Math.round((pct / 100) * larg * 10) / 10
-    const marca = px(r.passado)
-    const uso = px(r.usado)
-    const by = y + 44
-    const clip = `b${j.nome}`
-    // O rótulo da marca não passa das pontas da barra.
-    const rotulo = Math.min(larg - 30, Math.max(30, marca))
-    let g = t(x, y + 18, j.nome, TEXT, 700) + t(x + larg, y + 18, j.situacao, r.dif > 0 ? ORANGE : GREEN, 700, 'end')
-    g += t(x + rotulo, y + 36, `ritmo ${Math.round(r.passado)}%`, MUTED, 500, 'middle')
-    g += `<clipPath id="${clip}"><rect x="${x}" y="${by}" width="${larg}" height="12" rx="3"/></clipPath><g clip-path="url(#${clip})">`
-    g += `<rect x="${x}" y="${by}" width="${larg}" height="12" fill="${EMPTY}"/>`
-    g += `<rect x="${x}" y="${by}" width="${Math.min(uso, marca)}" height="12" fill="${GREEN}"/>`
-    if (uso > marca) g += `<rect x="${x + marca}" y="${by}" width="${uso - marca}" height="12" fill="${ORANGE}"/>`
-    g += '</g>'
-    if (marca - uso > 3) {
-      g += `<rect x="${x + uso + 0.5}" y="${by + 0.5}" width="${marca - uso - 1}" height="11" fill="none" stroke="${GREEN}" stroke-dasharray="4 3"/>`
-    }
-    g += `<rect x="${x + Math.min(larg - 2, Math.max(0, marca - 1))}" y="${by - 4}" width="2" height="20" fill="${TEXT}"/>`
-    return g + t(x, y + 74, `usado ${um(r.usado)}%`) + t(x + larg, y + 74, j.detalhe, MUTED, 500, 'end')
-  }
-
-  let g = hline(6)
-  let y = 8
-  if (janelas.length === 0) {
-    g += t(PAD, y + 20, 'Sem dados do ritmo das janelas no momento.', MUTED)
-    y += 32
-  } else if (largo) {
-    janelas.forEach((j, i) => { g += janela(j, PAD + i * (larg + VAO), y) })
-    y += ALTURA_JANELA
-  } else {
-    for (const j of janelas) {
-      g += janela(j, PAD, y)
-      y += ALTURA_JANELA
-    }
-  }
-
-  // O cache: o estado, há quanto tempo está ocioso e o que a próxima mensagem faz.
-  const frio = v.mode === 'cold'
-  const resta = Math.max(0, TTL_MIN - v.idleMin)
-  const estado = frio ? `ocioso há ${v.idle}` : `ocioso há ${v.idle}, frio em ${resta}m`
-  const proxima = frio
-    ? `a próxima mensagem recacheia ${tok(v.tokens)} tokens`
-    : `a próxima mensagem lê ${tok(v.tokens)} tokens do cache`
-  y += 6
-  g += hline(y)
-  const chip = chipShapes(PAD + 48, y + 8, WORD[v.mode], HUE[v.mode], 11, 1)
-  g += t(PAD, y + 21, 'CACHE', MUTED, 700) + chip.svg + t(PAD + 48 + chip.w + 10, y + 21, estado)
-  if (largo) {
-    g += t(W - PAD, y + 21, proxima, MUTED, 500, 'end')
-    y += 34
-  } else {
-    g += t(PAD, y + 41, proxima, MUTED)
-    y += 54
-  }
-
-  const alt = [
-    ...janelas.map(j => `${j.nome}: usado ${um(j.r.usado)}%, ritmo ${Math.round(j.r.passado)}%, ${j.situacao}, ${j.detalhe}.`),
-    `Cache ${frio ? 'frio' : 'quente'}: ${estado}; ${proxima}.`,
-  ].join(' ')
-  return { source: svgDoc(W, y, `<rect width="${W}" height="${y}" fill="${BG}"/>${g}`, true), w: W, h: y, alt }
+/** Uma janela pronta para o cartão, com as partes da barra em porcentagem inteira. */
+export type Linha = {
+  nome: string
+  situacao: string
+  detalhe: string
+  usado: number
+  /** Onde fica a marca do ritmo. */
+  marca: number
+  /** Uso dentro do ritmo, uso além dele e folga até ele. */
+  dentro: number
+  alem: number
+  folga: number
 }
+
+/** As janelas que têm ritmo, na ordem da faixa. */
+export const linhasDoCartao = (lista: readonly Window[], now: number): Linha[] =>
+  lista.flatMap(w => {
+    const r = ritmoDe(w, now)
+    if (!r) return []
+    const uso = Math.round(r.usado)
+    const marca = Math.round(r.passado)
+    return [{
+      nome: NAMES[w.kind] ?? w.kind.toUpperCase(),
+      ...textosDoRitmo(r),
+      usado: um(r.usado),
+      marca,
+      dentro: Math.min(uso, marca),
+      alem: Math.max(0, uso - marca),
+      folga: Math.max(0, marca - uso),
+    }]
+  })
+
+/** O cache em palavras: há quanto tempo está ocioso e o que a próxima mensagem faz. */
+export const textosDoCache = (v: CacheView): { estado: string; proxima: string } =>
+  v.mode === 'cold'
+    ? { estado: `ocioso há ${v.idle}`, proxima: `a próxima mensagem recacheia ${tok(v.tokens)} tokens` }
+    : {
+        estado: `ocioso há ${v.idle}, frio em ${Math.max(0, TTL_MIN - v.idleMin)}m`,
+        proxima: `a próxima mensagem lê ${tok(v.tokens)} tokens do cache`,
+      }

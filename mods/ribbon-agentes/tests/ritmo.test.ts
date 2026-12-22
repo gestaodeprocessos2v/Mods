@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { acimaDoRitmo, cartaoSvg, ritmoDe, textosDoRitmo } from '../hooks/ritmo'
+import { acimaDoRitmo, linhasDoCartao, ritmoDe, textosDoCache, textosDoRitmo } from '../hooks/ritmo'
 
 const NOW = Date.parse('2026-12-22T12:00:00Z')
 const HORA = 3_600_000
@@ -70,20 +70,21 @@ test('textos do cartão: acima, folga, no ritmo, singular e limite atingido', ()
   expect(textos('five_hour', 100, 3).detalhe).toBe('limite atingido, renova em 3h 0m')
 })
 
-test('o cartão sai sem janelas com ritmo e nas larguras estreita e larga', () => {
-  const v = { mode: 'warm', idle: '18m', idleMin: 18, tokens: 210_000, window: 1_000_000 } as const
-  const lista = [
+test('as partes da barra: além do ritmo, folga e janela sem ritmo', () => {
+  const [a, f, ...resto] = linhasDoCartao([
     { kind: 'five_hour', percentUsed: 62, resetsAt: em(3) },
     { kind: 'seven_day', percentUsed: 34, resetsAt: em(84) },
-  ]
-  expect(cartaoSvg([], v, NOW, 900).source.includes('Sem dados do ritmo')).toBe(true)
-  const largo = cartaoSvg(lista, v, NOW, 900)
-  const estreito = cartaoSvg(lista, v, NOW, 420)
-  expect(estreito.h > largo.h).toBe(true)
-  for (const c of [largo, estreito]) {
-    expect(c.source.includes('NaN')).toBe(false)
-    expect(c.alt.includes('5H: usado 62%, ritmo 40%, 22 pontos acima do ritmo')).toBe(true)
-  }
+    { kind: 'spend_limit', percentUsed: 10 },
+  ], NOW)
+  expect([a!.nome, a!.marca, a!.dentro, a!.alem, a!.folga]).toEqual(['5H', 40, 40, 22, 0])
+  expect([f!.nome, f!.marca, f!.dentro, f!.alem, f!.folga]).toEqual(['7D', 50, 34, 0, 16])
+  expect(resto.length).toBe(0)
+})
+
+test('o cache em palavras, quente e frio', () => {
+  const v = { idle: '18m', idleMin: 18, tokens: 210_000, window: 1_000_000 }
+  expect(textosDoCache({ ...v, mode: 'warm' })).toEqual({ estado: 'ocioso há 18m, frio em 42m', proxima: 'a próxima mensagem lê 210k tokens do cache' })
+  expect(textosDoCache({ ...v, mode: 'cold', idle: '3d 9h' })).toEqual({ estado: 'ocioso há 3d 9h', proxima: 'a próxima mensagem recacheia 210k tokens' })
 })
 
 test('Mostrar abre o cartão do ritmo e Ocultar fecha', async ($, on) => {
@@ -110,9 +111,17 @@ test('Mostrar abre o cartão do ritmo e Ocultar fecha', async ($, on) => {
     },
   })
   const aberto = async () => JSON.stringify(await ui.drawn()).includes('22 pontos acima do ritmo')
+  // O aplicativo mostrou só o texto alternativo dos desenhos sem isInteractive (22/12/2026).
+  const desenhos = async () => {
+    const d = JSON.stringify(await ui.drawn())
+    return { total: d.split('"type":"Svg"').length - 1, interativos: d.split('"isInteractive":true').length - 1 }
+  }
   expect(await aberto()).toBe(false)
+  expect(await desenhos()).toEqual({ total: 2, interativos: 2 })
   await ui.press({ key: 'cache-fold' })
   expect(await aberto()).toBe(true)
+  // O cartão é texto e caixas: nenhum desenho que o aplicativo possa encolher.
+  expect(await desenhos()).toEqual({ total: 0, interativos: 0 })
   await ui.press({ key: 'cache-fold' })
   expect(await aberto()).toBe(false)
   await ui.unmount()

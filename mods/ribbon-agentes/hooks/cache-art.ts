@@ -25,13 +25,6 @@ export const WORD: Record<Mode, string> = { warm: 'QUENTE', cold: 'FRIO' }
 export const TTL_MIN = 60
 export const TTL_MS = TTL_MIN * 60 * 1000
 
-/**
- * The band's width in CSS pixels for a column count: the engine keeps 5 cells
- * for its [-], and a cell is 12 px (the app's code font advance). Rounds down,
- * so the card never runs past the slot; the few pixels left are band colour.
- */
-export const bandPx = (columns: number): number => (columns + 5) * 12
-
 export const tok = (n: number): string => (n >= 1e6 ? `${Number((n / 1e6).toFixed(1))}M` : `${Math.round(n / 1000)}k`)
 
 /** Idle time the way the card writes it: 18m, 2h 5m, 3d 9h. */
@@ -72,8 +65,6 @@ export const svgDoc = (w: number, h: number, body: string, font: boolean): strin
 const CHIP: Record<string, { w: number; h: number }> = {
   'QUENTE@13': { w: 76, h: 21 },
   'FRIO@13': { w: 51, h: 21 },
-  'QUENTE@11': { w: 65, h: 18 },
-  'FRIO@11': { w: 44, h: 18 },
 }
 
 export const chipShapes = (x: number, y: number, word: string, fill: string, size: number, ls: number): { w: number; h: number; svg: string } => {

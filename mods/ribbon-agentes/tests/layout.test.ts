@@ -13,7 +13,8 @@ const band = (bodyColumns: number) => ({
 
 // Os números do print em que a faixa cortava "restam 60m" e o botão.
 for (const c of [
-  { cols: 150, ownRow: false },
+  { cols: 170, ownRow: false },
+  { cols: 150, ownRow: true },
   { cols: 110, ownRow: true },
   { cols: 60, ownRow: true },
 ] as const) {

@@ -1,7 +1,7 @@
 {
   "name": "ribbon-agentes",
-  "version": "0.3.2",
-  "description": "Cópia do ribbon-meu com um painel de subagentes (adaptado do savvy-progress, sem custo): faixa com o uso das janelas de 5 horas e 7 dias, contexto, cache e os agentes da sessão.",
+  "version": "0.4.0",
+  "description": "Cópia do ribbon-meu com um painel de subagentes (adaptado do savvy-progress, sem custo): faixa com o uso das janelas de 5 horas e 7 dias, contexto, cache, os agentes da sessão e o botão Conferir, com o que falta atualizar.",
   "author": {
     "name": "Jay E e johnnyvizz (adaptação local)",
     "url": "https://robonuggets.com"

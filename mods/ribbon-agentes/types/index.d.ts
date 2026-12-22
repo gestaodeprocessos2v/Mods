@@ -41,10 +41,17 @@ export type Agente = {
 /** Como o painel de agentes está: compacto, concluídos recolhidos, se já abriu sozinho. */
 export type PainelAgentes = { compacto: boolean; concluidosFechados: boolean; abertoAuto: boolean }
 
+/** Um item da conferência: um repositório, as skills, as memórias... */
+export type ItemConferido = { id: string; nome: string; estado: 'ok' | 'atencao' | 'erro'; resumo: string; detalhes: string[] }
+
+/** A última conferência: a fase, os itens, a hora (HH:MM) e o motivo da falha. */
+export type Conferencia = { fase: 'parada' | 'conferindo' | 'pronta' | 'falha'; itens: ItemConferido[]; hora: string; erro: string }
+
 declare module 'claude-code' {
   interface PluginState {
     'ribbon-agentes': { windows: Window[]; cache: CacheFacts | null; fold: Fold | null; ctx: Ctx | null
       agentes: Agente[]; painel: PainelAgentes; agora: number
+      conferir: Conferencia
     }
   }
 }

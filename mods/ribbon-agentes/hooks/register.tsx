@@ -8,6 +8,7 @@ import {
 } from './cache-art'
 import type { CacheView } from './cache-art'
 import { alternarPainel, fimAgente, iniciarAgentes, lerAgentes, passoAgente, registrarAgentes, resumoAgentes } from './agentes'
+import { alternarConferir, iniciarConferir, registrarConferir } from './conferir'
 import { FOLGA, GREEN, NAMES, acimaDoRitmo, linhasDoCartao } from './ritmo'
 
 // A band above the prompt in a warm dark look: card surface, cream text.
@@ -27,6 +28,7 @@ import { FOLGA, GREEN, NAMES, acimaDoRitmo, linhasDoCartao } from './ritmo'
 // ribbon-agentes: AGENTES, beside the cache state, always shows how many subagents
 // are running now and how many finished; pressing it opens or closes the agents pane
 // (hooks/agentes.tsx, adapted from savvy-progress without the cost estimate).
+// Beside it, Conferir opens the pane of what is left to update (hooks/conferir.tsx).
 
 const LOW_AT = 15
 /** How often the band redraws, so the countdown and the warm-to-cold flip stay current. */
@@ -109,6 +111,7 @@ export const register: Register = on => {
     await pull($)
     $.clock.every(TICK_MS, () => $.ui.invalidate('ui.render'))
     await iniciarAgentes($)
+    await iniciarConferir($)
     return next(e)
   })
 
@@ -204,7 +207,8 @@ export const register: Register = on => {
       ? { shown: Math.round(pct * 10) / 10, col: ctxColorOf(pct), size: `${tok(context.tokens)} de ${tok(context.window)}` }
       : null
 
-    const agentesCells = 'AGENTES '.length + resumoAg.length + 2 + 3
+    // AGENTES e, ao lado, o botão Conferir (a borda do botão conta 4, como no Mostrar).
+    const agentesCells = 'AGENTES '.length + resumoAg.length + 2 + 3 + 'Conferir'.length + 4 + 3
 
     // How many cells the usage row takes with every item on one line: label,
     // windows and CTX, each with its margin, plus the row's padding.
@@ -275,6 +279,11 @@ export const register: Register = on => {
         <Button key="agentes-abrir" label={resumoAg} plain onPress={async () => { await alternarPainel($) }} />
       </Box>
     )
+    const conferirItem = (
+      <Box key="conferir" flexDirection="row" flexShrink={0} marginRight={3} alignItems="center">
+        <Button key="conferir-abrir" label="Conferir" onPress={async () => { await alternarConferir($) }} />
+      </Box>
+    )
 
     const label = (
       <Box key="label" flexShrink={0} marginRight={2}>
@@ -286,7 +295,7 @@ export const register: Register = on => {
         ? list.map(usageFits ? wide : stacked)
         : [<Box key="wait" flexShrink={0} marginRight={3}><Text color={MUTED}>aguardando a primeira resposta</Text></Box>]),
       ...(contextItem ? [contextItem] : []),
-      ...(view ? [] : [agentesItem]),
+      ...(view ? [] : [agentesItem, conferirItem]),
     ]
     // Wraps rather than clips where the estimate falls short.
     const usageRow = (
@@ -361,6 +370,7 @@ export const register: Register = on => {
             {summary}
           </Box>
           {agentesItem}
+          {conferirItem}
           {grow}
           {button}
         </Box>
@@ -375,6 +385,7 @@ export const register: Register = on => {
             {summary}
           </Box>
           {agentesItem}
+          {conferirItem}
           {grow}
           {button}
         </Box>,
@@ -424,4 +435,5 @@ export const register: Register = on => {
   })
 
   registrarAgentes(on)
+  registrarConferir(on)
 }

@@ -17,6 +17,12 @@ contexto consumido (CTX) e o estado do cache, como no ribbon-meu. Além disso:
 - **Item AGENTES na faixa:** sempre visível, ao lado do estado do cache, com quantos subagentes estão em uso no momento
   (`AGENTES 0 em uso` quando não há nenhum) e quantos já terminaram (ex.:
   `AGENTES 1 em uso · 2 concluídos`). Clicar abre o painel; clicar de novo fecha.
+- **Botão Conferir** (`/conferir`): abre um painel com o que falta atualizar: arquivos sem commit,
+  commits sem push, skills e memórias diferentes das do OneDrive e envios de outro PC. Roda o
+  `sincronizar.ps1 -Modo Conferir` da pasta `Claude.AI\Sincronizar` do OneDrive, que não muda
+  nenhum arquivo; num PC sem esse script, o painel só avisa. Dentro dele, **Rever a conversa** pede
+  ao Claude, com a skill `conferir-pendencias`, que procure na conversa o que ainda não foi
+  registrado e pergunte o que fazer.
 - **Painel de agentes** (`/agentes` abre e fecha; `/agentes abrir` só abre ou traz para a frente):
   - **Grupos:** "Em execução" e "Concluídos" (recolhível), com modo compacto.
   - **Em cada agente:**
@@ -34,8 +40,9 @@ contexto consumido (CTX) e o estado do cache, como no ribbon-meu. Além disso:
 - **Abertura automática:** o painel abre sozinho uma vez por sessão, quando o primeiro subagente
   começa.
 
-O mod não altera o pedido dos agentes, não registra ferramentas para o Claude e não gasta tokens:
-só lê os números que o próprio Claude Code informa.
+O mod não altera o pedido dos agentes nem registra ferramentas para o Claude. Só o botão **Rever a
+conversa** gasta tokens; o resto lê os números que o próprio Claude Code informa e o resultado do
+script.
 
 > Não instale junto com o `ribbon-meu` nem com o `ribbon-pt`: os três desenham a mesma faixa e
 > ela apareceria repetida. Para trocar, desative um em `/plugin` antes de ativar o outro.

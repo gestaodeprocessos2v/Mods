@@ -4,10 +4,11 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { CacheFacts, Ctx, Fold, Window } from '../types'
 import {
   BG, HUE, INK, MUTED, ORANGE, ROBO_SIZE, TEXT, TTL_MIN, TTL_MS, WORD,
-  bandPx, cardSvg, chipSvg, fmtIdle, kindOf, roboSvg, tok,
+  bandPx, chipSvg, fmtIdle, roboSvg, tok,
 } from './cache-art'
 import type { CacheView } from './cache-art'
 import { alternarPainel, fimAgente, iniciarAgentes, lerAgentes, passoAgente, registrarAgentes, resumoAgentes } from './agentes'
+import { GREEN, NAMES, acimaDoRitmo, cartaoSvg } from './ritmo'
 
 // A band above the prompt in a warm dark look: card surface, cream text.
 // Shows how much of each usage window is USED, 5-hour first, then 7-day; each
@@ -18,7 +19,8 @@ import { alternarPainel, fimAgente, iniciarAgentes, lerAgentes, passoAgente, reg
 //
 // After the first reply it also shows the prompt cache: WARM (red, Robo bobbing)
 // for an hour after the last request, then COLD (blue, Robo frozen) with the
-// tokens the next message re-caches. Hide / Show folds the card; warm starts folded,
+// tokens the next message re-caches. Hide / Show folds the card (hooks/ritmo.ts: each
+// window's use against its proportional mark, and the cache in one line); warm starts folded,
 // cold starts open, and a choice holds until the cache flips. Zero token cost:
 // it reads the engine's own figures and draws.
 //
@@ -35,9 +37,7 @@ const cache = atom({ plugin: 'ribbon-agentes', key: 'cache' } as const, null as 
 const fold = atom({ plugin: 'ribbon-agentes', key: 'fold' } as const, null as Fold | null)
 const ctx = atom({ plugin: 'ribbon-agentes', key: 'ctx' } as const, null as Ctx | null)
 
-const NAMES: Record<string, string> = { seven_day: '7D', five_hour: '5H', spend_limit: 'GASTO' }
 const ORDER: Record<string, number> = { five_hour: 0, seven_day: 1 }
-const GREEN = '#5fb36b'
 const RED = '#e5484d'
 /** A window's colour by how much of it is used: green to 50%, orange to 75%, red above. */
 const colorOf = (used: number): string => (used <= 50 ? GREEN : used <= 75 ? ORANGE : RED)
@@ -70,25 +70,6 @@ const fmtReset = (iso: string | undefined, now: number): string => {
   const hours = Math.floor(mins / 60)
   if (hours < 24) return `${hours}h ${mins % 60}m`
   return `${Math.floor(hours / 24)}d ${hours % 24}h`
-}
-
-/** How long each paced window lasts; a kind not listed has no pace. */
-const DURACAO_MS: Record<string, number> = { five_hour: 5 * 3_600_000, seven_day: 7 * 86_400_000 }
-/** Points above the proportional use before the arrow shows. */
-const RITMO_MIN = 1
-
-/**
- * How many points the use runs above the share of the window's time already
- * gone (62% used with 40% gone is 22), or null when on pace or unknown.
- */
-export const acimaDoRitmo = (w: Window, now: number): number | null => {
-  const dur = DURACAO_MS[w.kind]
-  if (!dur || !w.resetsAt) return null
-  const resta = Date.parse(w.resetsAt) - now
-  if (Number.isNaN(resta) || resta <= 0) return null
-  const passado = 100 - Math.min(1, resta / dur) * 100
-  const dif = Math.round(w.percentUsed - passado)
-  return dif >= RITMO_MIN ? dif : null
 }
 
 /** What the cache drawings read, or null until a request and its context size are known. */
@@ -205,8 +186,6 @@ export const register: Register = on => {
     const resumoAg = resumoAgentes(await lerAgentes($))
 
     const columns = e.props.bodyColumns ?? e.viewport?.columns ?? 100
-    // The card's own layout still follows the width alone.
-    const kind = kindOf(columns)
 
     const parts = (w: Window) => {
       const used = Math.min(100, Math.max(0, Math.round(w.percentUsed * 10) / 10))
@@ -405,10 +384,10 @@ export const register: Register = on => {
 
     let card = null
     if (open && Svg) {
-      const c = cardSvg(view, kind, bandPx(columns))
+      const c = cartaoSvg(list, view, now, bandPx(columns))
       card = (
         <Box key="card" flexDirection="row">
-          <Svg source={c.source} alt={c.alt} width={c.w} height={c.h} isInteractive={kind !== 'tight'} />
+          <Svg source={c.source} alt={c.alt} width={c.w} height={c.h} />
         </Box>
       )
     }

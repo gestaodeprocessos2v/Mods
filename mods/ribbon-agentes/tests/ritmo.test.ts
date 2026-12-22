@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { acimaDoRitmo } from '../hooks/register'
+import { acimaDoRitmo, cartaoSvg, ritmoDe, textosDoRitmo } from '../hooks/ritmo'
 
 const NOW = Date.parse('2026-12-22T12:00:00Z')
 const HORA = 3_600_000
@@ -58,3 +58,62 @@ for (const bodyColumns of [160, 60]) {
     await ui.unmount()
   })
 }
+
+const textos = (kind: string, percentUsed: number, horas: number) =>
+  textosDoRitmo(ritmoDe({ kind, percentUsed, resetsAt: em(horas) }, NOW)!)
+
+test('textos do cartão: acima, folga, no ritmo, singular e limite atingido', () => {
+  expect(textos('five_hour', 62, 3)).toEqual({ situacao: '22 pontos acima do ritmo', detalhe: 'volta ao ritmo em 1h 6m sem uso' })
+  expect(textos('seven_day', 34, 84)).toEqual({ situacao: '16 pontos de folga', detalhe: 'sobram 66% para 3d 12h' })
+  expect(textos('five_hour', 40, 3)).toEqual({ situacao: 'no ritmo', detalhe: 'sobram 60% para 3h 0m' })
+  expect(textos('five_hour', 41, 3).situacao).toBe('1 ponto acima do ritmo')
+  expect(textos('five_hour', 100, 3).detalhe).toBe('limite atingido, renova em 3h 0m')
+})
+
+test('o cartão sai sem janelas com ritmo e nas larguras estreita e larga', () => {
+  const v = { mode: 'warm', idle: '18m', idleMin: 18, tokens: 210_000, window: 1_000_000 } as const
+  const lista = [
+    { kind: 'five_hour', percentUsed: 62, resetsAt: em(3) },
+    { kind: 'seven_day', percentUsed: 34, resetsAt: em(84) },
+  ]
+  expect(cartaoSvg([], v, NOW, 900).source.includes('Sem dados do ritmo')).toBe(true)
+  const largo = cartaoSvg(lista, v, NOW, 900)
+  const estreito = cartaoSvg(lista, v, NOW, 420)
+  expect(estreito.h > largo.h).toBe(true)
+  for (const c of [largo, estreito]) {
+    expect(c.source.includes('NaN')).toBe(false)
+    expect(c.alt.includes('5H: usado 62%, ritmo 40%, 22 pontos acima do ritmo')).toBe(true)
+  }
+})
+
+test('Mostrar abre o cartão do ritmo e Ocultar fecha', async ($, on) => {
+  on('session.usage', () => ({
+    value: {
+      startedAt: 0,
+      context: { tokens: 210_000, window: 1_000_000 },
+      rateLimits: [{ kind: 'five_hour', percentUsed: 62, resetsAt: em(3) }],
+    },
+  }))
+  on('session.model', () => ({ value: 'claude-opus-5-6' }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('classic.SessionStart', () => ({}))
+  on('command.register', () => ({ value: { command: 'agentes' } }))
+  on('clock.every', () => ({ value: undefined }))
+  on('clock.now', () => ({ value: NOW }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.classic.SessionStart({ source: 'resume', seconds_since_last_response: 1080, model: 'claude-opus-5-6', context_tokens: 210_000 } as never)
+  const ui = await $.ui.mount({
+    plugin: 'ribbon-agentes', component: 'AbovePrompt', surface: 'desktop',
+    props: {
+      hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 40, bodyColumns: 100,
+      scroll: { offset: 0, bodyRows: 40 }, view: {},
+    },
+  })
+  const aberto = async () => JSON.stringify(await ui.drawn()).includes('22 pontos acima do ritmo')
+  expect(await aberto()).toBe(false)
+  await ui.press({ key: 'cache-fold' })
+  expect(await aberto()).toBe(true)
+  await ui.press({ key: 'cache-fold' })
+  expect(await aberto()).toBe(false)
+  await ui.unmount()
+})

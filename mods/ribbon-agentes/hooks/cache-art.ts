@@ -1,10 +1,9 @@
-// The cache card's drawings. Pure: each function returns an SVG string the band
+// The cache's drawings and the band's shared colours. Pure: each function returns an SVG string the band
 // hands to Svg. Nothing here touches the engine.
 
 import { SANS } from './font'
 
 export type Mode = 'warm' | 'cold'
-export type Kind = 'wide' | 'stacked' | 'tight'
 
 // The band's own colours, measured from the app.
 export const BG = '#24221c'
@@ -25,13 +24,6 @@ export const WORD: Record<Mode, string> = { warm: 'QUENTE', cold: 'FRIO' }
 /** The prompt cache lives an hour after the last request that read or wrote it. */
 export const TTL_MIN = 60
 export const TTL_MS = TTL_MIN * 60 * 1000
-
-/** One row needs about 78 columns for two windows; under that, each window stacks. */
-export const WIDE_AT = 78
-/** Under this the dot bars shrink and the cache gets its own row. */
-export const TIGHT_AT = 42
-
-export const kindOf = (columns: number): Kind => (columns >= WIDE_AT ? 'wide' : columns >= TIGHT_AT ? 'stacked' : 'tight')
 
 /**
  * The band's width in CSS pixels for a column count: the engine keeps 5 cells
@@ -175,98 +167,3 @@ export const roboShapes = (x: number, y: number, size: number, mode: Mode): stri
 /** Robo beside the chip in the band's row. */
 export const ROBO_SIZE = 26
 export const roboSvg = (mode: Mode): string => svgDoc(ROBO_SIZE, ROBO_SIZE, roboShapes(0, 0, ROBO_SIZE, mode), false)
-
-// ---------- The card, laid out for the band's width ----------
-type TextOpts = { size?: number; w?: number; fill?: string; ls?: number; anchor?: string }
-
-/** The gap between the row and the card, drawn inside the card. */
-const CARD_TOP = 6
-
-export const cardSvg = (v: CacheView, kind: Kind, W: number): { source: string; w: number; h: number; alt: string } => {
-  const mode = v.mode
-  const cold = mode === 'cold'
-  const HUEM = HUE[mode]
-  const FIRE = HUE.warm
-  const ICE = HUE.cold
-  const t = (x: number, y: number, str: string, o: TextOpts = {}) =>
-    `<text x="${x}" y="${y}" font-size="${o.size || 11}" font-weight="${o.w || 700}" fill="${o.fill || MUTED}"` +
-    ` letter-spacing="${o.ls ?? 0}" text-anchor="${o.anchor || 'start'}">${str}</text>`
-  const vline = (x: number, y: number, h: number) => `<rect x="${x}" y="${y}" width="1" height="${h}" fill="${LINE}"/>`
-  const hline = (y: number) => `<rect x="13" y="${y}" width="${W - 26}" height="1" fill="${LINE}"/>`
-
-  // How long since the last reply, with Robo and the chip in the header.
-  const zoneIdle = (x: number, y: number, w: number, o: { compact?: boolean; header?: boolean } = {}) => {
-    const k = o.compact ? { lab: 24, big: 60, bs: 30, line: 80, cap: 100 } : { lab: 30, big: 72, bs: 38, line: 96, cap: 120 }
-    let g = ''
-    if (o.header) {
-      g += roboShapes(x - 2, y + k.lab - 17, 22, mode)
-      const c = chipShapes(x + 26, y + k.lab - 13, WORD[mode], HUEM, 11, 1)
-      g += c.svg + t(x + 26 + c.w + 8, y + k.lab, 'OCIOSO', { ls: 1.4 })
-    } else {
-      g += t(x, y + k.lab, 'OCIOSO', { ls: 1.4 })
-    }
-    g += t(x, y + k.big, v.idle, { size: k.bs, w: 600, fill: TEXT })
-    const ly = y + k.line
-    const x0 = x + 3
-    const x1 = x + w - 14
-    if (cold) {
-      g += `<line x1="${x0}" y1="${ly}" x2="${x0 + 18}" y2="${ly}" stroke="${FIRE}" stroke-width="5" stroke-linecap="round"/>`
-      for (let cx = x0 + 30; cx <= x1 - 14; cx += 9) g += `<circle cx="${cx}" cy="${ly}" r="2.2" fill="${ICE}"/>`
-      g += `<circle cx="${x1}" cy="${ly}" r="5.5" fill="${ICE}"/>`
-      g += t(x, y + k.cap, 'quente 1h', { size: 12, w: 600, fill: FIRE })
-      g += t(x1 + 5, y + k.cap, 'frio agora', { size: 12, w: 600, fill: ICE, anchor: 'end' })
-    } else {
-      const now = x0 + (x1 - x0) * Math.min(1, v.idleMin / TTL_MIN)
-      g += `<line x1="${x0}" y1="${ly}" x2="${now}" y2="${ly}" stroke="${FIRE}" stroke-width="5" stroke-linecap="round"/>`
-      for (let cx = now + 12; cx <= x1 - 12; cx += 9) g += `<circle cx="${cx}" cy="${ly}" r="2.2" fill="${EMPTY}"/>`
-      g += `<circle cx="${x1}" cy="${ly}" r="4.5" fill="none" stroke="${ICE}" stroke-width="2"/>`
-      g += t(x, y + k.cap, 'última resposta', { size: 12, w: 500 })
-      g += t(x1 + 5, y + k.cap, `frio em ${Math.max(0, TTL_MIN - v.idleMin)}m`, { size: 12, w: 600, fill: ICE, anchor: 'end' })
-    }
-    return g
-  }
-
-  // What the next message re-sends, in tokens, over a dot grid of the context window:
-  // cold, the whole context is written to the cache again; warm, it is read from it.
-  const zoneSize = (x: number, y: number, w: number, o: { compact?: boolean } = {}) => {
-    const share = v.window > 0 ? Math.min(1, v.tokens / v.window) : 0
-    let g = t(x, y + (o.compact ? 24 : 30), cold ? 'PRÓXIMA MENSAGEM RECACHEIA' : 'PRÓXIMA MENSAGEM LÊ DO CACHE', { ls: 1.4 })
-    const big = (yy: number, bs: number, ts: number) =>
-      `<text x="${x}" y="${yy}" font-weight="600" fill="${TEXT}"><tspan font-size="${bs}">${tok(v.tokens)}</tspan><tspan font-size="${ts}" font-weight="500" fill="${MUTED}" dx="7">tokens</tspan></text>`
-    const grid = (gx: number, gy: number, cols: number, step: number) => {
-      let d = ''
-      const lit = Math.round(share * cols * 2)
-      for (let r = 0; r < 2; r++)
-        for (let c = 0; c < cols; c++) d += `<circle cx="${gx + 3 + c * step}" cy="${gy + r * 9}" r="3" fill="${r * cols + c < lit ? HUEM : EMPTY}"/>`
-      return d
-    }
-    if (o.compact) {
-      const cols = 20
-      const gx = x + w - (cols - 1) * 9.6 - 6
-      return g + big(y + 56, 26, 14) + grid(gx, y + 42, cols, 9.6)
-    }
-    // 25 dots a row on the page; fewer only where the band is too narrow for them.
-    const cols = Math.max(10, Math.min(25, Math.floor(w / 9.6)))
-    return g + big(y + 72, 38, 15) + grid(x, y + 90, cols, 9.6) + t(x, y + 120, `${Math.round(share * 100)}% do contexto de ${tok(v.window)}`, { size: 12, w: 500 })
-  }
-
-  let H: number
-  let g: string
-  if (kind === 'wide') {
-    H = 132
-    g = zoneIdle(13, 0, 290, { header: true }) + vline(314, 18, H - 36) + zoneSize(340, 0, Math.min(400, W - 340 - 13))
-  } else if (kind === 'stacked') {
-    H = 132
-    g = zoneIdle(13, 0, 290, { header: true }) + vline(314, 18, 96) + zoneSize(340, 0, W - 340 - 13)
-  } else {
-    // Narrow: the cache row above already shows Robo and the chip.
-    H = 180
-    g = zoneIdle(13, 0, W - 26, { compact: true }) + hline(110) + zoneSize(13, 110, W - 26, { compact: true })
-  }
-  const h = H + CARD_TOP
-  const body = `<rect width="${W}" height="${h}" fill="${BG}"/><g transform="translate(0 ${CARD_TOP})">` + hline(0) + g + '</g>'
-  const alt = cold
-    ? `Cache frio. Ocioso há ${v.idle}. A próxima mensagem recacheia ${tok(v.tokens)} tokens.`
-    : `Cache quente. Esfria em ${Math.max(0, TTL_MIN - v.idleMin)} minutos. ${tok(v.tokens)} tokens em cache.`
-  return { source: svgDoc(W, h, body, true), w: W, h, alt }
-}

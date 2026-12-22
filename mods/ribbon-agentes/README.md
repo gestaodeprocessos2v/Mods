@@ -9,6 +9,10 @@ contexto consumido (CTX) e o estado do cache, como no ribbon-meu. Além disso:
 
 - **Seta de ritmo:** `▲22` ao lado do uso de 5H ou 7D quer dizer 22 pontos acima do proporcional ao
   tempo já passado da janela. Aparece a partir de 1 ponto; sem seta, o uso está no ritmo.
+- **Botão Mostrar:** abre o consumo proporcional das duas janelas. Em cada barra, o traço marca o
+  ritmo (a parte do tempo que já passou); verde é o uso dentro dele, laranja é o que passou e o
+  contorno tracejado é a folga. Embaixo, quanto tempo sem uso leva para voltar ao ritmo ou quanto
+  sobra até renovar, e o cache numa linha. No terminal o botão não aparece.
 - **Item AGENTES na faixa:** sempre visível, ao lado do estado do cache, com quantos subagentes estão em uso no momento
   (`AGENTES 0 em uso` quando não há nenhum) e quantos já terminaram (ex.:
   `AGENTES 1 em uso · 2 concluídos`). Clicar abre o painel; clicar de novo fecha.

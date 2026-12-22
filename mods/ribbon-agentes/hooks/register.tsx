@@ -7,7 +7,7 @@ import {
   bandPx, cardSvg, chipSvg, fmtIdle, kindOf, roboSvg, tok,
 } from './cache-art'
 import type { CacheView } from './cache-art'
-import { abrirPainel, fimAgente, iniciarAgentes, lerAgentes, passoAgente, registrarAgentes, resumoAgentes } from './agentes'
+import { alternarPainel, fimAgente, iniciarAgentes, lerAgentes, passoAgente, registrarAgentes, resumoAgentes } from './agentes'
 
 // A band above the prompt in a warm dark look: card surface, cream text.
 // Shows how much of each usage window is USED, 5-hour first, then 7-day; each
@@ -22,7 +22,7 @@ import { abrirPainel, fimAgente, iniciarAgentes, lerAgentes, passoAgente, regist
 // it reads the engine's own figures and draws.
 //
 // ribbon-agentes: AGENTES, beside the cache state, always shows how many subagents
-// are running now and how many finished; pressing it opens the agents pane
+// are running now and how many finished; pressing it opens or closes the agents pane
 // (hooks/agentes.tsx, adapted from savvy-progress without the cost estimate).
 
 const LOW_AT = 15
@@ -264,12 +264,12 @@ export const register: Register = on => {
         </Box>
       )
 
-    // The subagents of the session; the button opens their pane. They sit beside the
+    // The subagents of the session; the button opens and closes their pane. They sit beside the
     // cache state, or in the usage row while there is no cache to show.
     const agentesItem = (
       <Box key="agentes" flexDirection="row" flexShrink={0} marginRight={3} alignItems="center">
         <Text color={MUTED} bold>AGENTES </Text>
-        <Button key="agentes-abrir" label={resumoAg} plain onPress={() => abrirPainel($)} />
+        <Button key="agentes-abrir" label={resumoAg} plain onPress={async () => { await alternarPainel($) }} />
       </Box>
     )
 

@@ -325,9 +325,12 @@ export async function abrirPainel($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE, title: TITULO })
 }
 
-/** Abre o painel, ou fecha se já está aberto; true quando termina aberto. */
-async function alternarPainel($: EngineInterface): Promise<boolean> {
-  const aberto = (await $.ui.panes()).some(p => p.id === PANE)
+/**
+ * Abre o painel, ou fecha se já está aberto; true quando termina aberto.
+ * Um painel que ainda espera lugar na tela (isPlaced false) conta como fechado.
+ */
+export async function alternarPainel($: EngineInterface): Promise<boolean> {
+  const aberto = (await $.ui.panes()).some(p => p.id === PANE && p.isPlaced)
   if (aberto) {
     await $.ui.close({ id: PANE })
     return false

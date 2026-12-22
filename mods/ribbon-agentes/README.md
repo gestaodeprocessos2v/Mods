@@ -9,7 +9,7 @@ contexto consumido (CTX) e o estado do cache, como no ribbon-meu. Além disso:
 
 - **Item AGENTES na faixa:** sempre visível, ao lado do estado do cache, com quantos subagentes estão em uso no momento
   (`AGENTES 0 em uso` quando não há nenhum) e quantos já terminaram (ex.:
-  `AGENTES 1 em uso · 2 concluídos`). Clicar abre o painel.
+  `AGENTES 1 em uso · 2 concluídos`). Clicar abre o painel; clicar de novo fecha.
 - **Painel de agentes** (`/agentes` abre e fecha; `/agentes abrir` só abre ou traz para a frente):
   - **Grupos:** "Em execução" e "Concluídos" (recolhível), com modo compacto.
   - **Em cada agente:**

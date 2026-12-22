@@ -50,7 +50,10 @@ const motor = (on: Parameters<TestBody>[1], abertos: string[]) => {
     abertos.push(e.id)
     return { value: { isPlaced: true } }
   })
-  on('ui.close', () => ({ value: undefined }))
+  on('ui.close', () => {
+    abertos.length = 0
+    return { value: undefined }
+  })
   on('ui.panes', () => ({ value: abertos.length ? [{ id: 'agentes', title: 'Agentes', isShown: true, isFocused: false, isPlaced: true }] : [] }))
   let n = 0
   on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: `a${++n}` }))
@@ -146,4 +149,17 @@ test('/agentes abre e fecha o painel', async ($, on) => {
 
   expect((await $.command.run(RUN)).text).toBe('Painel de agentes aberto.')
   expect((await $.command.run(RUN)).text).toBe('Painel de agentes fechado.')
+})
+
+test('clicar no AGENTES abre, fecha e abre de novo o painel', async ($, on) => {
+  const abertos: string[] = []
+  motor(on, abertos)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  for (const aberto of [true, false, true]) {
+    await ui.press({ key: 'agentes-abrir' })
+    expect(abertos.length).toBe(aberto ? 1 : 0)
+  }
+  await ui.unmount()
 })

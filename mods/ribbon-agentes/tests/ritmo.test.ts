@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { acimaDoRitmo, linhasDoCartao, ritmoDe, textosDoCache, textosDoRitmo } from '../hooks/ritmo'
+import { acimaDoRitmo, linhasDoCartao, ritmoDe, textosDoRitmo } from '../hooks/ritmo'
 
 const NOW = Date.parse('2026-12-22T12:00:00Z')
 const HORA = 3_600_000
@@ -63,11 +63,16 @@ const textos = (kind: string, percentUsed: number, horas: number) =>
   textosDoRitmo(ritmoDe({ kind, percentUsed, resetsAt: em(horas) }, NOW)!)
 
 test('textos do cartão: acima, folga, no ritmo, singular e limite atingido', () => {
-  expect(textos('five_hour', 62, 3)).toEqual({ situacao: '22 pontos acima do ritmo', detalhe: 'volta ao ritmo em 1h 6m sem uso' })
-  expect(textos('seven_day', 34, 84)).toEqual({ situacao: '16 pontos de folga', detalhe: 'sobram 66% para 3d 12h' })
-  expect(textos('five_hour', 40, 3)).toEqual({ situacao: 'no ritmo', detalhe: 'sobram 60% para 3h 0m' })
+  expect(textos('five_hour', 62, 3)).toEqual({ ritmo: 'Ritmo de uso: 62% de 40%', situacao: '22 pontos acima do ritmo', projecao: 'acaba em 1h 14m neste ritmo' })
+  expect(textos('seven_day', 34, 84)).toEqual({ ritmo: 'Ritmo de uso: 34% de 50%', situacao: '16 pontos de folga', projecao: 'termina em 68% neste ritmo' })
+  expect(textos('five_hour', 40, 3)).toEqual({ ritmo: 'Ritmo de uso: 40% de 40%', situacao: 'no ritmo', projecao: 'termina em 100% neste ritmo' })
+  // Meio ponto acima ainda conta como no ritmo: a projeção não passa de 100%.
+  expect(textos('five_hour', 40.4, 3).projecao).toBe('termina em 100% neste ritmo')
   expect(textos('five_hour', 41, 3).situacao).toBe('1 ponto acima do ritmo')
-  expect(textos('five_hour', 100, 3).detalhe).toBe('limite atingido, renova em 3h 0m')
+  expect(textos('five_hour', 100, 3).projecao).toBe('limite atingido')
+  // Janela recém-aberta, sem tempo passado.
+  expect(textos('five_hour', 0, 5).projecao).toBe('termina em 0% neste ritmo')
+  expect(textos('five_hour', 3, 5).projecao).toBe('acaba em 1m neste ritmo')
 })
 
 test('as partes da barra: além do ritmo, folga e janela sem ritmo', () => {
@@ -79,12 +84,6 @@ test('as partes da barra: além do ritmo, folga e janela sem ritmo', () => {
   expect([a!.nome, a!.marca, a!.dentro, a!.alem, a!.folga]).toEqual(['5H', 40, 40, 22, 0])
   expect([f!.nome, f!.marca, f!.dentro, f!.alem, f!.folga]).toEqual(['7D', 50, 34, 0, 16])
   expect(resto.length).toBe(0)
-})
-
-test('o cache em palavras, quente e frio', () => {
-  const v = { idle: '18m', idleMin: 18, tokens: 210_000, window: 1_000_000 }
-  expect(textosDoCache({ ...v, mode: 'warm' })).toEqual({ estado: 'ocioso há 18m, frio em 42m', proxima: 'a próxima mensagem lê 210k tokens do cache' })
-  expect(textosDoCache({ ...v, mode: 'cold', idle: '3d 9h' })).toEqual({ estado: 'ocioso há 3d 9h', proxima: 'a próxima mensagem recacheia 210k tokens' })
 })
 
 test('Mostrar abre o cartão do ritmo e Ocultar fecha', async ($, on) => {
@@ -120,8 +119,8 @@ test('Mostrar abre o cartão do ritmo e Ocultar fecha', async ($, on) => {
   expect(await desenhos()).toEqual({ total: 2, interativos: 2 })
   await ui.press({ key: 'cache-fold' })
   expect(await aberto()).toBe(true)
-  // O cartão é texto e caixas: nenhum desenho que o aplicativo possa encolher.
-  expect(await desenhos()).toEqual({ total: 0, interativos: 0 })
+  // O cartão é texto e caixas; robô e etiqueta continuam na linha de cima.
+  expect(await desenhos()).toEqual({ total: 2, interativos: 2 })
   await ui.press({ key: 'cache-fold' })
   expect(await aberto()).toBe(false)
   await ui.unmount()

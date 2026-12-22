@@ -2,8 +2,7 @@
 // botão Mostrar abre (desenhado em register.tsx). Puro: não toca no motor.
 
 import type { Window } from '../types'
-import { TTL_MIN, fmtIdle, tok } from './cache-art'
-import type { CacheView } from './cache-art'
+import { fmtIdle } from './cache-art'
 
 export const NAMES: Record<string, string> = { seven_day: '7D', five_hour: '5H', spend_limit: 'GASTO' }
 export const GREEN = '#5fb36b'
@@ -22,10 +21,10 @@ export type Ritmo = {
   passado: number
   /** Pontos acima (positivo) ou abaixo (negativo) do proporcional. */
   dif: number
-  /** Quanto falta para a janela renovar. */
-  restaMs: number
-  /** Quanto tempo sem uso até o proporcional alcançar o uso; 0 quando já alcançou. */
-  voltaMs: number
+  /** Quanto a janela terá usado ao renovar, na média até agora; passa de 100 se o limite acabar antes. */
+  fim: number
+  /** Quanto falta para o limite acabar, na mesma média. */
+  acabaMs: number
 }
 
 /** O ritmo de uma janela, ou null sem horário, vencida ou sem duração conhecida. */
@@ -40,8 +39,8 @@ export const ritmoDe = (w: Window, now: number): Ritmo | null => {
     usado,
     passado,
     dif: Math.round(usado - passado),
-    restaMs,
-    voltaMs: Math.max(0, ((usado - passado) / 100) * dur),
+    fim: passado > 0 ? (usado / passado) * 100 : usado,
+    acabaMs: usado > 0 ? ((passado / 100) * dur * (100 - usado)) / usado : Infinity,
   }
 }
 
@@ -59,21 +58,24 @@ const tempo = (ms: number): string => fmtIdle(Math.max(1, Math.round(ms / 60000)
 const pontos = (n: number): string => `${n} ${n === 1 ? 'ponto' : 'pontos'}`
 const um = (n: number): number => Math.round(n * 10) / 10
 
-/** Os textos de uma janela no cartão: a situação e o que fazer com ela. */
-export const textosDoRitmo = (r: Ritmo): { situacao: string; detalhe: string } => ({
+/** Os textos de uma janela no cartão: o uso contra o ritmo, a situação e a projeção. */
+export const textosDoRitmo = (r: Ritmo): { ritmo: string; situacao: string; projecao: string } => ({
+  ritmo: `Ritmo de uso: ${um(r.usado)}% de ${Math.round(r.passado)}%`,
   situacao: r.dif > 0 ? `${pontos(r.dif)} acima do ritmo` : r.dif < 0 ? `${pontos(-r.dif)} de folga` : 'no ritmo',
-  detalhe:
-    r.usado >= 100 ? `limite atingido, renova em ${tempo(r.restaMs)}`
-    : r.dif > 0 ? `volta ao ritmo em ${tempo(r.voltaMs)} sem uso`
-    : `sobram ${um(100 - r.usado)}% para ${tempo(r.restaMs)}`,
+  projecao:
+    r.usado >= 100 ? 'limite atingido'
+    : r.dif > 0 ? `acaba em ${tempo(r.acabaMs)} neste ritmo`
+    : `termina em ${Math.min(100, Math.round(r.fim))}% neste ritmo`,
 })
 
 /** Uma janela pronta para o cartão, com as partes da barra em porcentagem inteira. */
 export type Linha = {
   nome: string
+  ritmo: string
   situacao: string
-  detalhe: string
-  usado: number
+  projecao: string
+  /** Acima do ritmo: situação e projeção em laranja. */
+  acima: boolean
   /** Onde fica a marca do ritmo. */
   marca: number
   /** Uso dentro do ritmo, uso além dele e folga até ele. */
@@ -92,19 +94,10 @@ export const linhasDoCartao = (lista: readonly Window[], now: number): Linha[] =
     return [{
       nome: NAMES[w.kind] ?? w.kind.toUpperCase(),
       ...textosDoRitmo(r),
-      usado: um(r.usado),
+      acima: r.dif > 0,
       marca,
       dentro: Math.min(uso, marca),
       alem: Math.max(0, uso - marca),
       folga: Math.max(0, marca - uso),
     }]
   })
-
-/** O cache em palavras: há quanto tempo está ocioso e o que a próxima mensagem faz. */
-export const textosDoCache = (v: CacheView): { estado: string; proxima: string } =>
-  v.mode === 'cold'
-    ? { estado: `ocioso há ${v.idle}`, proxima: `a próxima mensagem recacheia ${tok(v.tokens)} tokens` }
-    : {
-        estado: `ocioso há ${v.idle}, frio em ${Math.max(0, TTL_MIN - v.idleMin)}m`,
-        proxima: `a próxima mensagem lê ${tok(v.tokens)} tokens do cache`,
-      }

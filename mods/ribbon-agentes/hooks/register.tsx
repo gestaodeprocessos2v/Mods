@@ -8,7 +8,7 @@ import {
 } from './cache-art'
 import type { CacheView } from './cache-art'
 import { alternarPainel, fimAgente, iniciarAgentes, lerAgentes, passoAgente, registrarAgentes, resumoAgentes } from './agentes'
-import { FOLGA, GREEN, NAMES, acimaDoRitmo, linhasDoCartao, textosDoCache } from './ritmo'
+import { FOLGA, GREEN, NAMES, acimaDoRitmo, linhasDoCartao } from './ritmo'
 
 // A band above the prompt in a warm dark look: card surface, cream text.
 // Shows how much of each usage window is USED, 5-hour first, then 7-day; each
@@ -20,7 +20,7 @@ import { FOLGA, GREEN, NAMES, acimaDoRitmo, linhasDoCartao, textosDoCache } from
 // After the first reply it also shows the prompt cache: WARM (red, Robo bobbing)
 // for an hour after the last request, then COLD (blue, Robo frozen) with the
 // tokens the next message re-caches. Hide / Show folds the card (hooks/ritmo.ts: each
-// window's use against its proportional mark, and the cache in one line); warm starts folded,
+// window's use against its proportional mark, and where it ends at this pace); warm starts folded,
 // cold starts open, and a choice holds until the cache flips. Zero token cost:
 // it reads the engine's own figures and draws.
 //
@@ -346,7 +346,7 @@ export const register: Register = on => {
     // at the 12 px a cell takes).
     const badgeCells = Svg ? Math.ceil(ROBO_SIZE / 12) + 1 + Math.ceil(chip.w / 12) : WORD[mode].length + 2
     const summaryCells = cold ? idleText.length + 3 + tok(view.tokens).length + 19 : leftText.length
-    const cacheCells = open ? 0 : badgeCells + summaryCells + 2
+    const cacheCells = badgeCells + summaryCells + 2
     const buttonCells = Svg ? buttonLabel.length + 4 : 0
 
     let rows
@@ -356,12 +356,10 @@ export const register: Register = on => {
         <Box key="row" flexDirection="row" paddingX={1} alignItems="center">
           {label}
           {usage}
-          {open ? null : (
-            <Box key="inline" flexDirection="row" flexShrink={0} marginRight={2} alignItems="center">
-              {badge}
-              {summary}
-            </Box>
-          )}
+          <Box key="inline" flexDirection="row" flexShrink={0} marginRight={2} alignItems="center">
+            {badge}
+            {summary}
+          </Box>
           {agentesItem}
           {grow}
           {button}
@@ -389,7 +387,6 @@ export const register: Register = on => {
     let card = null
     if (open) {
       const linhas = linhasDoCartao(list, now)
-      const doCache = textosDoCache(view)
       const parte = (key: string, pct: number, cor: string) =>
         pct > 0 ? <Box key={key} width={`${pct}%`} height={0.5} flexShrink={1} backgroundColor={cor} /> : null
       card = (
@@ -400,37 +397,20 @@ export const register: Register = on => {
                 <Box key={`ritmo-${l.nome}`} flexDirection="column" flexGrow={1} flexShrink={1} width="45%" minWidth={40}>
                   <Box flexDirection="row" justifyContent="space-between">
                     <Text color={TEXT} bold>{l.nome}</Text>
-                    <Text color={l.alem > 0 ? ORANGE : GREEN} bold>{l.situacao}</Text>
+                    <Text color={l.acima ? ORANGE : GREEN} bold>{l.situacao}</Text>
                   </Box>
-                  {/* The label starts at the mark, or ends at it past the middle, so it never leaves the bar. */}
-                  <Box flexDirection="row">
-                    <Box width={`${l.marca}%`} flexDirection="row" flexShrink={0} justifyContent="flex-end">
-                      {l.marca > 50 ? <Text color={MUTED}>{`ritmo ${l.marca}%`}</Text> : null}
-                    </Box>
-                    {l.marca > 50 ? null : <Text color={MUTED}>{`ritmo ${l.marca}%`}</Text>}
-                  </Box>
+                  <Text color={TEXT}>{l.ritmo}</Text>
                   <Box key="barra" flexDirection="row" width="100%" height={0.5} backgroundColor={EMPTY} overflow="hidden">
                     {parte('dentro', l.dentro, GREEN)}
                     {parte('folga', l.folga, FOLGA)}
                     <Box key="marca" width={0.3} height={0.5} flexShrink={0} backgroundColor={TEXT} />
                     {parte('alem', l.alem, ORANGE)}
                   </Box>
-                  <Box flexDirection="row" justifyContent="space-between">
-                    <Text color={TEXT}>{`usado ${l.usado}%`}</Text>
-                    <Text color={MUTED}>{l.detalhe}</Text>
-                  </Box>
+                  <Text color={l.acima ? ORANGE : GREEN}>{l.projecao}</Text>
                 </Box>
               ))}
             </Box>
           )}
-          <Box key="cache-linha" flexDirection="row" flexWrap="wrap" justifyContent="space-between" columnGap={2}>
-            <Box flexDirection="row">
-              <Text color={MUTED} bold>CACHE </Text>
-              <Text color={hue} bold>{`${WORD[mode]} `}</Text>
-              <Text color={TEXT}>{doCache.estado}</Text>
-            </Box>
-            <Text color={MUTED}>{doCache.proxima}</Text>
-          </Box>
         </Box>
       )
     }

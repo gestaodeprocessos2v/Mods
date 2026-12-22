@@ -94,14 +94,16 @@ test('turn.complete marca concluído ou falha', async ($, on) => {
   await ui.unmount()
 })
 
-test('a faixa só mostra AGENTES quando há subagentes', async ($, on) => {
+test('a faixa sempre mostra quantos agentes estão em uso', async ($, on) => {
   const abertos: string[] = []
   motor(on, abertos)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    expect(await ui.find({ type: 'Text', text: /AGENTES/ })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /AGENTES/ })).toBeDefined()
+    const botao = await ui.find({ type: 'Button', key: 'agentes-abrir' })
+    expect(botao?.props.label).toBe('0 em uso')
     await ui.unmount()
   }
 
@@ -113,7 +115,7 @@ test('a faixa só mostra AGENTES quando há subagentes', async ($, on) => {
     const ui = await $.ui.mount({ ...BAND, surface })
     expect(await ui.find({ type: 'Text', text: /AGENTES/ })).toBeDefined()
     const botao = await ui.find({ type: 'Button', key: 'agentes-abrir' })
-    expect(botao?.props.label).toBe('1 em execução · 1 concluído')
+    expect(botao?.props.label).toBe('1 em uso · 1 concluído')
     await ui.unmount()
   }
 })

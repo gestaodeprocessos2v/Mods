@@ -21,8 +21,8 @@ import { abrirPainel, fimAgente, iniciarAgentes, lerAgentes, passoAgente, regist
 // cold starts open, and a choice holds until the cache flips. Zero token cost:
 // it reads the engine's own figures and draws.
 //
-// ribbon-agentes: when the session has subagents, the usage row adds AGENTES with
-// how many run and how many finished; pressing it opens the agents pane
+// ribbon-agentes: the usage row always carries AGENTES with how many subagents are
+// running now and how many finished; pressing it opens the agents pane
 // (hooks/agentes.tsx, adapted from savvy-progress without the cost estimate).
 
 const LOW_AT = 15
@@ -184,14 +184,6 @@ export const register: Register = on => {
     const pct = ctxPct(context)
     const resumoAg = resumoAgentes(await lerAgentes($))
 
-    if (list.length === 0 && !view && pct === null && !resumoAg) {
-      return (
-        <Box backgroundColor={BG} paddingX={1}>
-          <Text color={MUTED}>USO · aguardando a primeira resposta</Text>
-        </Box>
-      )
-    }
-
     const columns = e.props.bodyColumns ?? e.viewport?.columns ?? 100
     // The card's own layout still follows the width alone.
     const kind = kindOf(columns)
@@ -221,7 +213,7 @@ export const register: Register = on => {
       2 + 5 +
       (list.length > 0 ? list.reduce((n, w) => n + windowCells(w), 0) : 33) +
       (ctxParts ? `CTX ${ctxParts.shown}% usado · ${ctxParts.size}`.length + 3 : 0) +
-      (resumoAg ? 'AGENTES '.length + resumoAg.length + 2 + 3 : 0)
+      ('AGENTES '.length + resumoAg.length + 2 + 3)
     /** Room kept free so a slightly wider font or a longer figure does not clip. */
     const SLACK = 4
     const usageFits = usageCells + SLACK <= columns
@@ -271,7 +263,7 @@ export const register: Register = on => {
       )
 
     // The subagents of the session; the button opens their pane.
-    const agentesItem = !resumoAg ? null : (
+    const agentesItem = (
       <Box key="agentes" flexDirection="row" flexShrink={0} marginRight={3} alignItems="center">
         <Text color={MUTED} bold>AGENTES </Text>
         <Button key="agentes-abrir" label={resumoAg} plain onPress={() => abrirPainel($)} />
@@ -288,7 +280,7 @@ export const register: Register = on => {
         ? list.map(usageFits ? wide : stacked)
         : [<Box key="wait" flexShrink={0} marginRight={3}><Text color={MUTED}>aguardando a primeira resposta</Text></Box>]),
       ...(contextItem ? [contextItem] : []),
-      ...(agentesItem ? [agentesItem] : []),
+      agentesItem,
     ]
     // Wraps rather than clips where the estimate falls short.
     const usageRow = (

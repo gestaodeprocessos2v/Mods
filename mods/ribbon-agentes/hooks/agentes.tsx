@@ -64,12 +64,11 @@ const totais = (lista: Agente[], at: number) => {
   return { tokens, tempo: lista.length ? fim - inicio : 0 }
 }
 
-/** "2 em execução · 3 concluídos", o que o item AGENTES da faixa mostra. */
+/** "2 em uso · 3 concluídos", o que o item AGENTES da faixa mostra; sem nenhum, "0 em uso". */
 export const resumoAgentes = (lista: readonly Agente[]): string => {
   const exec = lista.filter(a => a.status === 'running').length
   const fim = lista.length - exec
-  const partes: string[] = []
-  if (exec) partes.push(`${exec} em execução`)
+  const partes = [`${exec} em uso`]
   if (fim) partes.push(`${fim} ${fim === 1 ? 'concluído' : 'concluídos'}`)
   return partes.join(' · ')
 }
